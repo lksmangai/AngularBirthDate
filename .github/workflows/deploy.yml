@@ -1,0 +1,63 @@
+# Builds the app and publishes it to GitHub Pages whenever master changes.
+# The site is served from the gh-pages branch at https://lksmangai.github.io/AngularBirthDate/
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BirthDateMagicSquare/package-lock.json
+
+      - name: Install
+        working-directory: BirthDateMagicSquare
+        run: npm ci
+
+      - name: Test
+        working-directory: BirthDateMagicSquare
+        run: npx ng test --watch=false
+
+      - name: Build
+        working-directory: BirthDateMagicSquare
+        run: npx ng build --base-href /AngularBirthDate/
+
+      - name: Publish to the gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          site="$GITHUB_WORKSPACE/BirthDateMagicSquare/dist/BirthDateMagicSquare/browser"
+          test -f "$site/index.html"
+          cp "$site/index.html" "$site/404.html"
+          touch "$site/.nojekyll"
+
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --depth 1 --branch gh-pages "$remote" "$RUNNER_TEMP/gh-pages"
+          cd "$RUNNER_TEMP/gh-pages"
+          git rm -r --quiet --ignore-unmatch .
+          cp -a "$site/." .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "Site is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Deploy ${GITHUB_SHA}"
+          git push --quiet origin gh-pages
