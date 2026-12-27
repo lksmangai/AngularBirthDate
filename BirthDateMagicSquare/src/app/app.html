@@ -1,0 +1,88 @@
+<main>
+  <h1>Birth Date Magic Square</h1>
+
+  <div class="controls">
+    <mat-form-field>
+      <mat-label>Choose your Birth date</mat-label>
+      <input
+        matInput
+        required
+        [matDatepicker]="picker"
+        [value]="date()"
+        (dateChange)="dateChanged($event.value)"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker touchUi #picker />
+    </mat-form-field>
+
+    <mat-radio-group
+      aria-label="Order of the date in the top row"
+      [value]="order()"
+      (change)="order.set($event.value)"
+    >
+      @for (option of orders; track option) {
+        <mat-radio-button [value]="option">{{ option }}</mat-radio-button>
+      }
+    </mat-radio-group>
+  </div>
+
+  @if (result(); as result) {
+    <p class="summary" aria-live="polite">
+      @if (result.minRepetition > 0) {
+        No Magical Squares, However Got with Repetitions ({{ result.minRepetition }}).
+      } @else if (result.minZeros > 0) {
+        No Magical Squares, However Got with Zeros ({{ result.minZeros }}).
+      } @else if (result.cleanSuperCount > 0) {
+        You have {{ result.cleanCount }} Magical
+        {{ result.cleanCount === 1 ? 'Square' : 'Squares' }}, including
+        {{ result.cleanSuperCount }} Super Magical
+        {{ result.cleanSuperCount === 1 ? 'Square' : 'Squares' }}.
+      } @else if (result.superMagic.length > 0) {
+        You have {{ result.cleanCount }} Magical
+        {{ result.cleanCount === 1 ? 'Square' : 'Squares' }}. The Super Magical Squares shown ({{
+          result.superMagic.length
+        }}) contain zeros.
+      } @else {
+        You have {{ result.cleanCount }} Magical
+        {{ result.cleanCount === 1 ? 'Square' : 'Squares' }} and no Super Magical Squares.
+      }
+      <span class="sum">Every row, column and diagonal adds up to {{ result.magicSum }}.</span>
+      @if (result.topRowRepeats) {
+        <span class="sum"
+          >This date repeats a number in its top row, so every square repeats it.</span
+        >
+      }
+      @if (result.topRowHasZero) {
+        <span class="sum">This date puts a 0 in the top row, so every square contains it.</span>
+      }
+    </p>
+  } @else {
+    <p class="summary" role="alert">
+      Enter a birth date to see its magic squares. Type it like December 27, 2026, or pick it from
+      the calendar.
+    </p>
+  }
+
+  @for (group of groups(); track group.title) {
+    <section>
+      <h2>{{ group.title }} ({{ group.squares.length }})</h2>
+      <div class="squares">
+        @for (square of group.squares; track square.cells.join()) {
+          <article class="square">
+            <div class="cells">
+              @for (cell of square.cells; track $index) {
+                <span [style.background]="cellColors[$index]">{{ cell }}</span>
+              }
+            </div>
+            @if (square.zeros > 0) {
+              <p class="note">Zero ({{ square.zeros }}) Filled</p>
+            }
+            @if (square.repetition > 0) {
+              <p class="note">Repeated Numbers ({{ square.repetition }})</p>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+</main>
